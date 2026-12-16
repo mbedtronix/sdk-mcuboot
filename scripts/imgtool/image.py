@@ -81,6 +81,7 @@ TLV_VALUES = {
         'RSA3072': 0x23,
         'ED25519': 0x24,
         'SIG_PURE': 0x25,
+        'ML_DSA': 0x27,
         'ENCRSA2048': 0x30,
         'ENCKW': 0x31,
         'ENCEC256': 0x32,
@@ -190,7 +191,15 @@ ALLOWED_KEY_SHA = {
     # This two are set to 256 for compatibility, the right would be 512
     keys.Ed25519            : ['256', '512'],
     keys.Ed25519Public      : ['256', '512'],
-    keys.X25519             : ['256', '512']
+    keys.X25519             : ['256', '512'],
+    # ML-DSA signs the digest, so the default hash matches the strength
+    # of the parameter set: SHA-256 for ML-DSA-44, SHA-512 above it.
+    keys.MLDSA44            : ['256', '512'],
+    keys.MLDSA44Public      : ['256', '512'],
+    keys.MLDSA65            : ['512', '256'],
+    keys.MLDSA65Public      : ['512', '256'],
+    keys.MLDSA87            : ['512', '256'],
+    keys.MLDSA87Public      : ['512', '256'],
 }
 
 ALLOWED_PURE_KEY_SHA = {

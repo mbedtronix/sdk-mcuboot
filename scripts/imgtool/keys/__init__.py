@@ -19,6 +19,7 @@
 Cryptographic key management for imgtool.
 """
 
+import click
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ec import (
@@ -29,8 +30,21 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey, RSAPublicKey
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
 
+from . import ml_dsa as _ml_dsa
 from .ecdsa import ECDSA256P1, ECDSA384P1, ECDSA256P1Public, ECDSA384P1Public, ECDSAUsageError
 from .ed25519 import Ed25519, Ed25519Public, Ed25519UsageError
+from .ml_dsa import (
+    ML_DSA_SUPPORTED,
+    MLDSA,
+    MLDSA44,
+    MLDSA65,
+    MLDSA87,
+    MLDSA44Public,
+    MLDSA65Public,
+    MLDSA87Public,
+    MLDSAPublic,
+    MLDSAUsageError,
+)
 from .rsa import RSA, RSA_KEY_SIZES, RSAPublic, RSAUsageError
 from .x25519 import X25519, X25519Public, X25519UsageError
 
@@ -46,6 +60,8 @@ def load(path, passwd=None):
       Returns None if the password wasn't specified."""
     with open(path, 'rb') as f:
         raw_pem = f.read()
+    if not ML_DSA_SUPPORTED and _ml_dsa.is_ml_dsa_pem(raw_pem):
+        raise click.UsageError(f"Cannot load {path}: {_ml_dsa.UNSUPPORTED_MESSAGE}")
     try:
         pk = serialization.load_pem_private_key(
                 raw_pem,
@@ -59,6 +75,9 @@ def load(path, passwd=None):
             return None
         raise e
     except ValueError:
+        if b"-----BEGIN PRIVATE KEY-----" in raw_pem and _ml_dsa.is_ml_dsa_pem(raw_pem):
+            # cryptography loads only the seed-only ML-DSA key format.
+            raise click.UsageError(f"Cannot load {path}: {_ml_dsa.FORMAT_MESSAGE}") from None
         # This seems to happen if the key is a public key, let's try
         # loading it as a public key.
         pk = serialization.load_pem_public_key(
@@ -99,5 +118,7 @@ def load(path, passwd=None):
         return X25519(pk)
     elif isinstance(pk, X25519PublicKey):
         return X25519Public(pk)
+    elif (ml_dsa_key := _ml_dsa.wrap(pk)) is not None:
+        return ml_dsa_key
     else:
         raise Exception("Unknown key type: " + str(type(pk)))

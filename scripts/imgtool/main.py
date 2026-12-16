@@ -32,7 +32,13 @@ from imgtool import image, imgtool_version
 from imgtool.dumpinfo import dump_imginfo
 from imgtool.version import decode_version
 
-from .keys import ECDSAUsageError, Ed25519UsageError, RSAUsageError, X25519UsageError
+from .keys import (
+    ECDSAUsageError,
+    Ed25519UsageError,
+    MLDSAUsageError,
+    RSAUsageError,
+    X25519UsageError,
+)
 
 MIN_PYTHON_VERSION = (3, 6)
 if sys.version_info < MIN_PYTHON_VERSION:
@@ -64,6 +70,26 @@ def gen_x25519(keyfile, passwd):
     keys.X25519.generate().export_private(path=keyfile, passwd=passwd)
 
 
+def gen_ml_dsa(key_class, keyfile, passwd):
+    try:
+        key = key_class.generate()
+    except MLDSAUsageError as e:
+        raise click.UsageError(str(e)) from e
+    key.export_private(path=keyfile, passwd=passwd)
+
+
+def gen_ml_dsa_44(keyfile, passwd):
+    gen_ml_dsa(keys.MLDSA44, keyfile, passwd)
+
+
+def gen_ml_dsa_65(keyfile, passwd):
+    gen_ml_dsa(keys.MLDSA65, keyfile, passwd)
+
+
+def gen_ml_dsa_87(keyfile, passwd):
+    gen_ml_dsa(keys.MLDSA87, keyfile, passwd)
+
+
 valid_langs = ['c', 'rust']
 valid_hash_encodings = ['lang-c', 'raw']
 valid_encodings = ['lang-c', 'lang-rust', 'pem', 'raw']
@@ -85,6 +111,9 @@ keygens = {
     'ecdsa-p384': gen_ecdsa_p384,
     'ed25519':    gen_ed25519,
     'x25519':     gen_x25519,
+    'ml-dsa-44':  gen_ml_dsa_44,
+    'ml-dsa-65':  gen_ml_dsa_65,
+    'ml-dsa-87':  gen_ml_dsa_87,
 }
 valid_formats = ['openssl', 'pkcs8']
 valid_sha = [ 'auto', '256', '384', '512' ]
@@ -266,7 +295,7 @@ def getpriv(key, minimal, format):
     try:
         key.emit_private(minimal, format)
     except (RSAUsageError, ECDSAUsageError, Ed25519UsageError,
-            X25519UsageError) as e:
+            X25519UsageError, MLDSAUsageError) as e:
         raise click.UsageError(e)
 
 

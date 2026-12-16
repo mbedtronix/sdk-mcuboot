@@ -27,6 +27,17 @@ You can add the `-p` argument to `keygen`, which will cause it to
 prompt for a password.  You will need to enter this password in every
 time you use the private key.
 
+ML-DSA (FIPS 204) keys are generated with the types ml-dsa-44,
+ml-dsa-65 and ml-dsa-87.  They need version 48 or later of the Python
+`cryptography` package; the other key types work with older versions.
+ML-DSA private keys are written in the PKCS#8 seed format of RFC 9881,
+which OpenSSL 3.5 also reads, and public keys as SubjectPublicKeyInfo.
+imgtool loads ML-DSA private keys only in the seed format.  OpenSSL
+writes the expanded key as well by default; such a key can be
+converted with:
+
+    openssl pkey -in key.pem -provparam ml-dsa.output_formats=seed-only -out key-seed.pem
+
 ## [Incorporating the public key into the code](#incorporating-the-public-key-into-the-code)
 
 There is a development key distributed with MCUboot that can be used
@@ -213,3 +224,14 @@ public key is incorporated into the bootloader). When the `full` option is used
 instead, the TLV area will contain the whole public key and thus the bootloader
 can be independent from the key(s). For more information on the additional
 requirements of this option, see the [design](design.md) document.
+
+With an ML-DSA key, the signature is stored in the `ML_DSA` TLV (0x27).
+It is a pure ML-DSA signature over the image digest, the value of the
+SHA-256 or SHA-512 TLV, with an empty context string.  By default,
+ML-DSA-44 images are hashed with SHA-256 and ML-DSA-65 and ML-DSA-87
+images with SHA-512; `--sha 256` or `--sha 512` selects the other one,
+which must match the hash the bootloader is built for.  When the digest
+is exported with `--vector-to-sign digest` to be signed elsewhere, for
+example by an HSM, no key is given, so pass the `--sha` value that
+matches the signing key.  The signature is then added with `--fix-sig`
+and `--fix-sig-pubkey`.

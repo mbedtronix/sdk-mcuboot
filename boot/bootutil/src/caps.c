@@ -41,6 +41,15 @@ uint32_t bootutil_get_caps(void)
 #if defined(MCUBOOT_SIGN_ED25519)
     res |= BOOTUTIL_CAP_ED25519;
 #endif
+#if defined(MCUBOOT_SIGN_ML_DSA)
+#if MCUBOOT_SIGN_ML_DSA_LEVEL == 44
+    res |= BOOTUTIL_CAP_ML_DSA_44;
+#elif MCUBOOT_SIGN_ML_DSA_LEVEL == 65
+    res |= BOOTUTIL_CAP_ML_DSA_65;
+#elif MCUBOOT_SIGN_ML_DSA_LEVEL == 87
+    res |= BOOTUTIL_CAP_ML_DSA_87;
+#endif
+#endif
 #if defined(MCUBOOT_OVERWRITE_ONLY)
     res |= BOOTUTIL_CAP_OVERWRITE_UPGRADE;
 #elif defined(MCUBOOT_SWAP_USING_MOVE)

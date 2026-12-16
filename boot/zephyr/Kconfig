@@ -243,6 +243,7 @@ config BOOT_IMG_HASH_DIRECTLY_ON_STORAGE
 
 choice BOOT_IMG_HASH_ALG
 	prompt "Selected image hash algorithm"
+	default BOOT_IMG_HASH_ALG_SHA512 if BOOT_SIGNATURE_TYPE_ML_DSA_65 || BOOT_SIGNATURE_TYPE_ML_DSA_87
 	default BOOT_IMG_HASH_ALG_SHA256 if BOOT_IMG_HASH_ALG_SHA256_ALLOW
 	default BOOT_IMG_HASH_ALG_SHA384 if BOOT_IMG_HASH_ALG_SHA384_ALLOW
 	default BOOT_IMG_HASH_ALG_SHA512 if BOOT_IMG_HASH_ALG_SHA512_ALLOW
@@ -443,6 +444,61 @@ config BOOT_KEY_IMPORT_BYPASS_ASN
 	  the ASN.1 processing.
 endif
 
+config BOOT_SIGNATURE_TYPE_ML_DSA
+	bool "ML-DSA (FIPS 204) post-quantum signatures"
+	select BOOT_USE_TINYCRYPT
+	select BOOT_IMG_HASH_ALG_SHA256_ALLOW
+	select BOOT_IMG_HASH_ALG_SHA512_ALLOW
+	help
+	  Verify ML-DSA (FIPS 204) signatures over the image hash. TinyCrypt
+	  computes the image hash. Images are hashed with SHA-256 for
+	  ML-DSA-44 and with SHA-512 for ML-DSA-65 and ML-DSA-87 by default,
+	  as imgtool does.
+
+if BOOT_SIGNATURE_TYPE_ML_DSA
+
+choice BOOT_SIGNATURE_TYPE_ML_DSA_PARAMETER_SET
+	prompt "ML-DSA parameter set"
+	default BOOT_SIGNATURE_TYPE_ML_DSA_65
+
+config BOOT_SIGNATURE_TYPE_ML_DSA_44
+	bool "ML-DSA-44"
+	help
+	  NIST security category 2: 2420-byte signatures.
+
+config BOOT_SIGNATURE_TYPE_ML_DSA_65
+	bool "ML-DSA-65"
+	help
+	  NIST security category 3: 3309-byte signatures.
+
+config BOOT_SIGNATURE_TYPE_ML_DSA_87
+	bool "ML-DSA-87"
+	help
+	  NIST security category 5: 4627-byte signatures.
+
+endchoice
+
+config BOOT_SIGNATURE_TYPE_ML_DSA_LEVEL
+	int
+	default 44 if BOOT_SIGNATURE_TYPE_ML_DSA_44
+	default 65 if BOOT_SIGNATURE_TYPE_ML_DSA_65
+	default 87 if BOOT_SIGNATURE_TYPE_ML_DSA_87
+
+choice BOOT_ML_DSA_IMPLEMENTATION
+	prompt "ML-DSA implementation"
+	default BOOT_ML_DSA_NATIVE
+
+config BOOT_ML_DSA_NATIVE
+	bool "mldsa-native"
+	help
+	  Use the portable C code of mldsa-native in ext/mldsa-native. Its
+	  working memory (9120, 10208 or 12512 bytes for ML-DSA-44, 65 and
+	  87) is a static buffer.
+
+endchoice
+
+endif # BOOT_SIGNATURE_TYPE_ML_DSA
+
 endchoice
 
 config BOOT_BYPASS_KEY_MATCH
@@ -532,6 +588,9 @@ config BOOT_SIGNATURE_KEY_FILE
 	default "root-ed25519.pem" if BOOT_SIGNATURE_TYPE_ED25519
 	default "root-rsa-3072.pem" if BOOT_SIGNATURE_TYPE_RSA && BOOT_SIGNATURE_TYPE_RSA_LEN=3072
 	default "root-rsa-2048.pem" if BOOT_SIGNATURE_TYPE_RSA && BOOT_SIGNATURE_TYPE_RSA_LEN=2048
+	default "root-ml-dsa-44.pem" if BOOT_SIGNATURE_TYPE_ML_DSA_44
+	default "root-ml-dsa-65.pem" if BOOT_SIGNATURE_TYPE_ML_DSA_65
+	default "root-ml-dsa-87.pem" if BOOT_SIGNATURE_TYPE_ML_DSA_87
 	default ""
 	help
 	  Path to a signing/verification key PEM, or a comma-separated
@@ -673,6 +732,7 @@ config MBEDTLS_CONFIG_FILE
 
 config BOOT_HW_KEY
 	bool "Use HW key for image verification"
+	depends on !BOOT_SIGNATURE_TYPE_ML_DSA
 	help
 	  Use HW key for image verification, otherwise the public key is embedded
 	  in MCUBoot. If enabled the public key is appended to the signed image

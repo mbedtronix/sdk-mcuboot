@@ -30,6 +30,9 @@ assert_exists(TINYCRYPT_SHA512_DIR)
 # Path to crypto-fiat
 set(FIAT_DIR "${MCUBOOT_DIR}/ext/fiat")
 assert_exists(FIAT_DIR)
+# Path to mldsa-native
+set(MLDSA_NATIVE_DIR "${MCUBOOT_DIR}/ext/mldsa-native")
+assert_exists(MLDSA_NATIVE_DIR)
 # Path to mbed-tls' asn1 parser library.
 if(NOT CONFIG_MBEDTLS_BUILTIN AND NOT CONFIG_BOOT_KEY_IMPORT_BYPASS_ASN)
   set(MBEDTLS_ASN1_DIR "${MCUBOOT_DIR}/ext/mbedtls-asn1")
@@ -121,6 +124,7 @@ zephyr_library_sources(
   ${BOOT_DIR}/bootutil/src/image_rsa_nrf.c
   ${BOOT_DIR}/bootutil/src/image_ecdsa.c
   ${BOOT_DIR}/bootutil/src/image_ed25519.c
+  ${BOOT_DIR}/bootutil/src/image_ml_dsa.c
   ${BOOT_DIR}/bootutil/src/bootutil_misc.c
   ${BOOT_DIR}/bootutil/src/bootutil_area.c
   ${BOOT_DIR}/bootutil/src/bootutil_loader.c
@@ -360,6 +364,23 @@ elseif(CONFIG_BOOT_SIGNATURE_TYPE_ED25519 OR CONFIG_BOOT_ENCRYPT_X25519)
       )
     endif()
   endif()
+elseif(CONFIG_BOOT_SIGNATURE_TYPE_ML_DSA)
+  # TinyCrypt computes the image hash.
+  zephyr_library_include_directories(
+    ${BOOT_DIR}/zephyr/include
+    ${TINYCRYPT_DIR}/include
+    ${TINYCRYPT_SHA512_DIR}/include
+  )
+  zephyr_library_sources(
+    ${TINYCRYPT_DIR}/source/sha256.c
+    ${TINYCRYPT_DIR}/source/utils.c
+    ${TINYCRYPT_SHA512_DIR}/source/sha512.c
+  )
+
+  if(CONFIG_BOOT_ML_DSA_NATIVE)
+    zephyr_library_include_directories(${MLDSA_NATIVE_DIR})
+    zephyr_library_sources(${BOOT_DIR}/bootutil/src/ml_dsa_native.c)
+  endif()
 endif()
 
 if(NOT CONFIG_BOOT_ED25519_PSA AND NOT CONFIG_BOOT_ECDSA_PSA)
@@ -461,6 +482,9 @@ if(NOT CONFIG_BOOT_SIGNATURE_USING_KMU AND NOT CONFIG_NCS_BOOT_SIGNATURE_USING_I
       ${MCUBOOT_DIR}/root-rsa-2048.pem
       ${MCUBOOT_DIR}/root-rsa-3072.pem
       ${MCUBOOT_DIR}/root-ec-p256.pem
+      ${MCUBOOT_DIR}/root-ml-dsa-44.pem
+      ${MCUBOOT_DIR}/root-ml-dsa-65.pem
+      ${MCUBOOT_DIR}/root-ml-dsa-87.pem
   )
 
   # Emit a warning if using one of the default MCUboot key files
@@ -884,6 +908,18 @@ if(SYSBUILD)
       math(EXPR boot_tlv_estimate "${boot_tlv_estimate} + ${hash_tlv_size}")
       # Add signature TLV: type (2 bytes) + length (2 bytes) + signature (64 bytes)
       math(EXPR boot_tlv_estimate "${boot_tlv_estimate} + 2 + 2 + 64")
+    elseif(CONFIG_BOOT_SIGNATURE_TYPE_ML_DSA)
+      if(CONFIG_BOOT_SIGNATURE_TYPE_ML_DSA_44)
+        set(ml_dsa_sig_size 2420)
+      elseif(CONFIG_BOOT_SIGNATURE_TYPE_ML_DSA_65)
+        set(ml_dsa_sig_size 3309)
+      else()
+        set(ml_dsa_sig_size 4627)
+      endif()
+      # Add key hash TLV
+      math(EXPR boot_tlv_estimate "${boot_tlv_estimate} + ${hash_tlv_size}")
+      # Add signature TLV: type (2 bytes) + length (2 bytes) + signature
+      math(EXPR boot_tlv_estimate "${boot_tlv_estimate} + 2 + 2 + ${ml_dsa_sig_size}")
     endif()
 
     if(CONFIG_BOOT_ENCRYPT_RSA OR CONFIG_BOOT_ENCRYPT_EC256 OR CONFIG_BOOT_ENCRYPT_X25519)

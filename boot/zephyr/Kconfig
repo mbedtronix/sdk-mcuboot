@@ -1501,7 +1501,7 @@ config BOOT_WATCHDOG_FEED_NRFX_WDT
 
 config BOOT_IMAGE_ACCESS_HOOKS
 	bool "Enable hooks for overriding MCUboot's native routines"
-	default y if MCUBOOT_NETWORK_CORE_IMAGE_NUMBER != -1 && SOC_NRF5340_CPUAPP
+	default y if (MCUBOOT_NETWORK_CORE_IMAGE_NUMBER != -1 || PCD_APP) && SOC_NRF5340_CPUAPP
 	help
 	  Allow to provide procedures for override or extend native
 	  MCUboot's routines required for access the image data and the image

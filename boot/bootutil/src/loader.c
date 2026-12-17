@@ -65,8 +65,7 @@
 #include <zephyr/sys/reboot.h>
 #endif
 
-#if CONFIG_MCUBOOT_NETWORK_CORE_IMAGE_NUMBER != -1 && defined(CONFIG_PCD_APP) || \
-    defined(CONFIG_NRF53_MULTI_IMAGE_UPDATE)
+#if defined(CONFIG_PCD_APP) || defined(CONFIG_NRF53_MULTI_IMAGE_UPDATE)
 #include <dfu/pcd.h>
 #ifdef CONFIG_PCD_READ_NETCORE_APP_VERSION
 #include <fw_info_bare.h>
@@ -599,16 +598,17 @@ boot_rom_address_check(struct boot_loader_state *state)
 
 /* Netcore slot checks in loader.c are not used with QSPI XIP split images
  * (see MCUBOOT_QSPI_XIP_IMAGE_NUMBER / MCUBOOT_CHECK_HEADER_LOAD_ADDRESS).
+ * Without multi image updates, the network core image has no image number of its
+ * own: it arrives in the secondary slot of the application.
  */
-#if (CONFIG_MCUBOOT_NETWORK_CORE_IMAGE_NUMBER != -1) && !defined(CONFIG_NRF53_MULTI_IMAGE_UPDATE) \
+#if defined(NETCPU_APP_SLOT_OFFSET) && !defined(CONFIG_NRF53_MULTI_IMAGE_UPDATE) \
     && defined(CONFIG_PCD_APP) && (CONFIG_MCUBOOT_QSPI_XIP_IMAGE_NUMBER < 0)
 #define INCLUDE_NETWORK_CORE_IMAGE_CHECK
 #endif
 
 #if ((defined(MCUBOOT_VERIFY_IMG_ADDRESS) && !defined(MCUBOOT_ENC_IMAGES)) || \
      defined(MCUBOOT_CHECK_HEADER_LOAD_ADDRESS)) || \
-    (!defined(CONFIG_MCUBOOT_UUID_CID) && (defined(INCLUDE_NETWORK_CORE_IMAGE_CHECK) || \
-     defined(MCUBOOT_IS_SECOND_STAGE)))
+    (!defined(CONFIG_MCUBOOT_UUID_CID) && defined(MCUBOOT_IS_SECOND_STAGE))
 static void
 get_image_perspective_flash_area_bounds(const struct flash_area *fa, uint32_t *start, uint32_t *end)
 {
@@ -902,8 +902,8 @@ check_validity:
 #endif
 
         BOOT_LOG_DBG("Image %d expected load address 0x%x", BOOT_CURR_IMG(state), internal_img_addr);
-#if defined(CONFIG_SOC_NRF5340_CPUAPP) && CONFIG_MCUBOOT_NETWORK_CORE_IMAGE_NUMBER != -1 && \
-    !defined(CONFIG_NRF53_MULTI_IMAGE_UPDATE)
+#if defined(CONFIG_SOC_NRF5340_CPUAPP) && !defined(CONFIG_NRF53_MULTI_IMAGE_UPDATE) && \
+    (CONFIG_MCUBOOT_NETWORK_CORE_IMAGE_NUMBER != -1 || defined(INCLUDE_NETWORK_CORE_IMAGE_CHECK))
         /* If multi image updates are not enabled, the network core update candidate reuses the
          * secondary slot of the application image.
          *

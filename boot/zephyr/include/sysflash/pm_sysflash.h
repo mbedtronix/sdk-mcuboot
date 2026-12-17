@@ -93,7 +93,7 @@ static inline uint32_t __flash_area_ids_for_slot(int img, int slot)
 #endif
 
 /* Support for NETCPU application image updates */
-#if CONFIG_MCUBOOT_NETWORK_CORE_IMAGE_NUMBER != -1
+#if CONFIG_MCUBOOT_NETWORK_CORE_IMAGE_NUMBER != -1 || defined(PM_CPUNET_APP_ADDRESS)
 #define NETCPU_APP_SLOT_OFFSET  PM_CPUNET_APP_ADDRESS
 #define NETCPU_APP_SLOT_SIZE    (PM_CPUNET_APP_END_ADDRESS - PM_CPUNET_APP_ADDRESS)
 #define NETCPU_APP_SLOT_END     PM_CPUNET_APP_END_ADDRESS

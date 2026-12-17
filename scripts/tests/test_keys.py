@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import subprocess
+from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
@@ -38,6 +39,7 @@ GEN_KEY_EXT = ".key"
 GEN_ANOTHER_KEY_EXT = ".another.key"
 PUB_KEY_EXT = ".pub"
 PUB_KEY_HASH_EXT = ".pubhash"
+PUB_ONLY_PEM_EXT = ".pub_only.pem"
 
 
 def tmp_name(tmp_path, key_type, suffix=""):

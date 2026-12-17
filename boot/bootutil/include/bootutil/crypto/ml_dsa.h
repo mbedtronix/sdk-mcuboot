@@ -12,6 +12,8 @@
  *
  * - MCUBOOT_ML_DSA_NATIVE: mldsa-native from ext/mldsa-native, built by
  *   boot/bootutil/src/ml_dsa_native.c.
+ * - MCUBOOT_ML_DSA_PSA: the PSA Crypto API, with the PQC extension, in
+ *   boot/bootutil/src/ml_dsa_psa.c.
  */
 
 #ifndef __BOOTUTIL_CRYPTO_ML_DSA_H_
@@ -22,8 +24,8 @@
 
 #include "mcuboot_config/mcuboot_config.h"
 
-#if !defined(MCUBOOT_ML_DSA_NATIVE)
-#error "ML-DSA needs an implementation: define MCUBOOT_ML_DSA_NATIVE"
+#if defined(MCUBOOT_ML_DSA_NATIVE) + defined(MCUBOOT_ML_DSA_PSA) != 1
+#error "ML-DSA needs one implementation: MCUBOOT_ML_DSA_NATIVE or MCUBOOT_ML_DSA_PSA"
 #endif
 
 #if MCUBOOT_SIGN_ML_DSA_LEVEL == 44

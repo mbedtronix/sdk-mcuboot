@@ -31,6 +31,8 @@
 
 #if defined(CONFIG_BOOT_ML_DSA_NATIVE)
 #define MCUBOOT_ML_DSA_NATIVE
+#elif defined(CONFIG_BOOT_ML_DSA_PSA)
+#define MCUBOOT_ML_DSA_PSA
 #endif
 
 #if defined(CONFIG_BOOT_USE_TINYCRYPT)

@@ -446,12 +446,14 @@ endif
 
 config BOOT_SIGNATURE_TYPE_ML_DSA
 	bool "ML-DSA (FIPS 204) post-quantum signatures"
-	select BOOT_USE_TINYCRYPT
+	select BOOT_USE_TINYCRYPT if !PSA_CRYPTO
+	select BOOT_USE_PSA_CRYPTO if PSA_CRYPTO
 	select BOOT_IMG_HASH_ALG_SHA256_ALLOW
 	select BOOT_IMG_HASH_ALG_SHA512_ALLOW
 	help
-	  Verify ML-DSA (FIPS 204) signatures over the image hash. TinyCrypt
-	  computes the image hash. Images are hashed with SHA-256 for
+	  Verify ML-DSA (FIPS 204) signatures over the image hash. The PSA
+	  Crypto API computes the image hash if PSA_CRYPTO is enabled, and
+	  TinyCrypt otherwise. Images are hashed with SHA-256 for
 	  ML-DSA-44 and with SHA-512 for ML-DSA-65 and ML-DSA-87 by default,
 	  as imgtool does.
 
@@ -494,6 +496,25 @@ config BOOT_ML_DSA_NATIVE
 	  Use the portable C code of mldsa-native in ext/mldsa-native. Its
 	  working memory (9120, 10208 or 12512 bytes for ML-DSA-44, 65 and
 	  87) is a static buffer.
+
+config BOOT_ML_DSA_PSA
+	bool "PSA Crypto API"
+	depends on PSA_CRYPTO && !PSA_CORE_LITE
+	select PSA_WANT_ALG_ML_DSA
+	select PSA_WANT_KEY_TYPE_ML_DSA_PUBLIC_KEY
+	# The Oberon driver imports public keys only together with key pairs.
+	select PSA_WANT_KEY_TYPE_ML_DSA_KEY_PAIR_IMPORT
+	# The CRACEN driver needs these for ML-DSA, but does not enable them.
+	select PSA_WANT_ALG_SHAKE128 if PSA_CRYPTO_DRIVER_CRACEN
+	select PSA_WANT_ALG_SHAKE256 if PSA_CRYPTO_DRIVER_CRACEN
+	select PSA_WANT_ML_DSA_KEY_SIZE_44 if BOOT_SIGNATURE_TYPE_ML_DSA_44
+	select PSA_WANT_ML_DSA_KEY_SIZE_65 if BOOT_SIGNATURE_TYPE_ML_DSA_65
+	select PSA_WANT_ML_DSA_KEY_SIZE_87 if BOOT_SIGNATURE_TYPE_ML_DSA_87
+	select MBEDTLS_ENABLE_HEAP
+	help
+	  Verify signatures with psa_verify_message(). The PSA Crypto driver
+	  decides which code or hardware does the work and how much memory it
+	  needs: MAIN_STACK_SIZE and MBEDTLS_HEAP_SIZE may have to be larger.
 
 endchoice
 

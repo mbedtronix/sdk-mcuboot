@@ -365,21 +365,26 @@ elseif(CONFIG_BOOT_SIGNATURE_TYPE_ED25519 OR CONFIG_BOOT_ENCRYPT_X25519)
     endif()
   endif()
 elseif(CONFIG_BOOT_SIGNATURE_TYPE_ML_DSA)
-  # TinyCrypt computes the image hash.
-  zephyr_library_include_directories(
-    ${BOOT_DIR}/zephyr/include
-    ${TINYCRYPT_DIR}/include
-    ${TINYCRYPT_SHA512_DIR}/include
-  )
-  zephyr_library_sources(
-    ${TINYCRYPT_DIR}/source/sha256.c
-    ${TINYCRYPT_DIR}/source/utils.c
-    ${TINYCRYPT_SHA512_DIR}/source/sha512.c
-  )
+  zephyr_library_include_directories(${BOOT_DIR}/zephyr/include)
+
+  # The image hash comes from TinyCrypt or from the PSA Crypto API.
+  if(CONFIG_BOOT_USE_TINYCRYPT)
+    zephyr_library_include_directories(
+      ${TINYCRYPT_DIR}/include
+      ${TINYCRYPT_SHA512_DIR}/include
+    )
+    zephyr_library_sources(
+      ${TINYCRYPT_DIR}/source/sha256.c
+      ${TINYCRYPT_DIR}/source/utils.c
+      ${TINYCRYPT_SHA512_DIR}/source/sha512.c
+    )
+  endif()
 
   if(CONFIG_BOOT_ML_DSA_NATIVE)
     zephyr_library_include_directories(${MLDSA_NATIVE_DIR})
     zephyr_library_sources(${BOOT_DIR}/bootutil/src/ml_dsa_native.c)
+  elseif(CONFIG_BOOT_ML_DSA_PSA)
+    zephyr_library_sources(${BOOT_DIR}/bootutil/src/ml_dsa_psa.c)
   endif()
 endif()
 

@@ -1011,7 +1011,10 @@ if(SYSBUILD AND CONFIG_PCD_APP)
 endif()
 
 if(NOT CONFIG_PARTITION_MANAGER_ENABLED AND CONFIG_SOC_NRF5340_CPUAPP)
-  if(CONFIG_MCUBOOT_NETWORK_CORE_IMAGE_NUMBER AND NOT CONFIG_MCUBOOT_NETWORK_CORE_IMAGE_NUMBER EQUAL -1)
+  # Without multi image updates there is no image number for the network core,
+  # but MCUboot still has to recognize its image in the application slot.
+  if((SYSBUILD AND CONFIG_PCD_APP) OR
+     (CONFIG_MCUBOOT_NETWORK_CORE_IMAGE_NUMBER AND NOT CONFIG_MCUBOOT_NETWORK_CORE_IMAGE_NUMBER EQUAL -1))
     if(NOT TARGET b0n_target)
       add_custom_target(b0n_target)
       zephyr_dt_import(EDT_PICKLE_FILE ${CMAKE_BINARY_DIR}/../b0n/zephyr/edt.pickle TARGET b0n_target)

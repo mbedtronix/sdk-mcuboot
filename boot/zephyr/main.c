@@ -113,8 +113,7 @@ const struct boot_uart_funcs boot_funcs = {
 #include <arm_cleanup.h>
 #endif
 
-#if defined(CONFIG_SOC_NRF5340_CPUAPP) && CONFIG_MCUBOOT_NETWORK_CORE_IMAGE_NUMBER != -1 && \
-    defined(CONFIG_PCD_APP)
+#if defined(CONFIG_SOC_NRF5340_CPUAPP) && defined(CONFIG_PCD_APP)
 #include <dfu/pcd.h>
 #endif
 
@@ -1015,8 +1014,7 @@ int main(void)
 #endif /* !CONFIG_NCS_MCUBOOT_BOOTCONF_LOCK_WRITES */
 
 /* Lock back PCD used for CPUNET application udapte */
-#if defined(CONFIG_SOC_NRF5340_CPUAPP) && CONFIG_MCUBOOT_NETWORK_CORE_IMAGE_NUMBER != -1 && \
-    defined(CONFIG_PCD_APP)
+#if defined(CONFIG_SOC_NRF5340_CPUAPP) && defined(CONFIG_PCD_APP)
 #if defined(CONFIG_BASE_BOARD_IS_NON_SECURE)
     pcd_lock_ram(false);
 #else
